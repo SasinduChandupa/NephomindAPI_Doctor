@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Doctor Web App API Documentation</title>
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.11.0/swagger-ui.css" />
+    <link rel="icon" type="image/png" href="https://petstore.swagger.io/favicon-32x32.png" sizes="32x32" />
+    <link rel="icon" type="image/png" href="https://petstore.swagger.io/favicon-16x16.png" sizes="16x16" />
+    <style>
+        html { box-sizing: border-box; overflow: -moz-scrollbars-vertical; overflow-y: scroll; }
+        *, *:before, *:after { box-sizing: inherit; }
+        body { margin: 0; background: #fafafa; }
+    </style>
+</head>
+<body>
+    <div id="swagger-ui"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.11.0/swagger-ui-bundle.js" crossorigin></script>
+    <script>
+    window.onload = function() {
+        // --- START OF OPENAPI SPECIFICATION (OAS 3.0.3) for Doctor Web App ---
+        const spec = {
+            "openapi": "3.0.3",
+            "info": {
+                "title": "Doctor Web App API",
+                "version": "1.0.0",
+                "description": "API documentation for the Doctor Portal focusing on Patient Risk Detection, Vitals Tracking, and Treatment Management."
+            },
+            "servers": [
+                { "url": "https://api.nephromind.lk/doctor", "description": "Production Doctor API Server" }
+            ],
+            "tags": [
+                { "name": "Dashboard & Patient Vitals", "description": "Viewing patient lists, risk profiles, and tracking vital signs (CBP, Sugar)." },
+                { "name": "Treatment & Suggestions", "description": "Approving or rejecting AI-driven treatment suggestions." },
+                { "name": "Reporting & Administration", "description": "Generating reports and administrative functions like PDF downloads." },
+                { "name": "Community & Resources", "description": "Managing community portal content (Health Tips, Awareness)." }
+            ],
+            "components": {
+                "securitySchemes": {
+                    "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+                },
+                "schemas": {
+                    "VitalInput": {
+                        "type": "object",
+                        "properties": {
+                            "systolicBP": { "type": "integer", "example": 130 },
+                            "diastolicBP": { "type": "integer", "example": 85 },
+                            "bloodSugar": { "type": "number", "format": "float", "example": 105.5 },
+                            "recordedAt": { "type": "string", "format": "date-time", "example": "2025-12-12T10:00:00Z" }
+                        },
+                        "required": ["systolicBP", "diastolicBP", "bloodSugar"]
+                    },
+                    "VitalRecord": {
+                        "allOf": [
+                            { "$ref": "#/components/schemas/VitalInput" },
+                            { "type": "object", "properties": { "id": { "type": "string" }, "patientId": { "type": "string" } } }
+                        ]
+                    },
+                    "TreatmentSuggestion": {
+                        "type": "object",
+                        "properties": {
+                            "suggestionId": { "type": "string" },
+                            "patientId": { "type": "string" },
+                            "description": { "type": "string", "example": "Recommend a reduction in sodium intake." },
+                            "status": { "type": "string", "enum": ["pending", "approved", "rejected"], "example": "pending" }
+                        }
+                    },
+                    "CommunityPostInput": {
+                        "type": "object",
+                        "properties": {
+                            "title": { "type": "string", "example": "5 Tips for Managing Blood Sugar" },
+                            "content": { "type": "string", "example": "Regular exercise and diet are key..." },
+                            "type": { "type": "string", "enum": ["health_tip", "awareness_program"], "example": "health_tip" }
+                        },
+                        "required": ["title", "content", "type"]
+                    },
+                    "CriticalAlert": {
+                        "type": "object",
+                        "properties": {
+                            "alertId": { "type": "string" },
+                            "patientId": { "type": "string" },
+                            "message": { "type": "string", "example": "Patient X's blood sugar level is critically high (350 mg/dL)." },
+                            "timestamp": { "type": "string", "format": "date-time" },
+                            "isAcknowledged": { "type": "boolean", "default": false }
+                        }
+                    }
+                }
+            },
+            "paths": {
+                "/patients": {
+                    "get": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "View all patients and their risk levels",
+                        "tags": ["Dashboard & Patient Vitals"],
+                        "responses": { "200": { "description": "List of patients with high-level risk info." } }
+                    }
+                },
+                "/patients/{patientId}": {
+                    "get": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "View a single patient's details and risk profile",
+                        "tags": ["Dashboard & Patient Vitals"],
+                        "parameters": [ { "name": "patientId", "in": "path", "required": true, "schema": { "type": "string" } } ],
+                        "responses": { "200": { "description": "Detailed patient record including risk score." } }
+                    }
+                },
+                "/patients/{patientId}/vitals": {
+                    "get": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "Retrieve patient vital history (CBP, Sugar)",
+                        "tags": ["Dashboard & Patient Vitals"],
+                        "parameters": [ { "name": "patientId", "in": "path", "required": true, "schema": { "type": "string" } } ],
+                        "responses": { "200": { "description": "List of vital records.", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/VitalRecord" } } } } } }
+                    },
+                    "post": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "Add a new vital reading",
+                        "tags": ["Dashboard & Patient Vitals"],
+                        "parameters": [ { "name": "patientId", "in": "path", "required": true, "schema": { "type": "string" } } ],
+                        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VitalInput" } } } },
+                        "responses": { "201": { "description": "Vital record successfully created." } }
+                    }
+                },
+                "/patients/{patientId}/treatment-suggestions": {
+                    "get": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "View AI-generated treatment suggestions",
+                        "tags": ["Treatment & Suggestions"],
+                        "parameters": [ { "name": "patientId", "in": "path", "required": true, "schema": { "type": "string" } } ],
+                        "responses": { "200": { "description": "List of pending and past suggestions.", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/TreatmentSuggestion" } } } } } }
+                    }
+                },
+                "/treatment-suggestions/{suggestionId}/approve": {
+                    "put": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "Approve a treatment suggestion",
+                        "tags": ["Treatment & Suggestions"],
+                        "parameters": [ { "name": "suggestionId", "in": "path", "required": true, "schema": { "type": "string" } } ],
+                        "responses": { "200": { "description": "Suggestion marked as approved." } }
+                    }
+                },
+                "/treatment-suggestions/{suggestionId}/reject": {
+                    "put": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "Reject a treatment suggestion",
+                        "tags": ["Treatment & Suggestions"],
+                        "parameters": [ { "name": "suggestionId", "in": "path", "required": true, "schema": { "type": "string" } } ],
+                        "responses": { "200": { "description": "Suggestion marked as rejected." } }
+                    }
+                },
+                "/reports": {
+                    "get": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "Generate/Fetch general analytics reports",
+                        "tags": ["Reporting & Administration"],
+                        "parameters": [
+                            { "in": "query", "name": "filter", "schema": { "type": "string", "enum": ["age","gender","risk"], "description": "Filter type for the report" } }
+                        ],
+                        "responses": { "200": { "description": "Aggregated analytics data." } }
+                    }
+                },
+                "/patients/{patientId}/history/pdf": {
+                    "get": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "Download patient history as PDF",
+                        "tags": ["Reporting & Administration"],
+                        "parameters": [ { "name": "patientId", "in": "path", "required": true, "schema": { "type": "string" } } ],
+                        "responses": { "200": { "description": "Returns a PDF file stream (application/pdf)." } }
+                    }
+                },
+                "/alerts": {
+                    "get": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "View all critical level alerts",
+                        "tags": ["Reporting & Administration"],
+                        "responses": { "200": { "description": "List of current critical alerts.", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/CriticalAlert" } } } } } }
+                    }
+                },
+                "/alerts/{alertId}/acknowledge": {
+                    "put": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "Acknowledge a critical alert",
+                        "tags": ["Reporting & Administration"],
+                        "parameters": [ { "name": "alertId", "in": "path", "required": true, "schema": { "type": "string" } } ],
+                        "responses": { "200": { "description": "Alert status updated to acknowledged." } }
+                    }
+                },
+                "/community/posts": {
+                    "get": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "View all community posts (Health Tips, Ads/Awareness)",
+                        "tags": ["Community & Resources"],
+                        "responses": { "200": { "description": "List of community content." } }
+                    },
+                    "post": {
+                        "security": [ { "bearerAuth": [] } ],
+                        "summary": "Post a new health tip or awareness program",
+                        "tags": ["Community & Resources"],
+                        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CommunityPostInput" } } } },
+                        "responses": { "201": { "description": "Post successfully created." } }
+                    }
+                }
+            }
+        };
+        // --- END OF OPENAPI SPECIFICATION ---
+
+        const ui = SwaggerUIBundle({
+            spec: spec,
+            dom_id: '#swagger-ui',
+            presets: [
+                SwaggerUIBundle.presets.apis,
+                SwaggerUIBundle.SwaggerUIStandalonePreset
+            ],
+            layout: "BaseLayout"
+        });
+
+        window.ui = ui;
+    };
+    </script>
+</body>
+</html>
